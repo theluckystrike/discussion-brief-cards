@@ -1,6 +1,6 @@
 // Settings store the cache controls and a reference to the discussion read secret.
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { PRO_UI, isPro } from './pro';
 import type DiscussionBriefCardsPlugin from './main';
 import { helloSettingItems } from './hello/settings';
@@ -53,7 +53,7 @@ export class DiscussionBriefCardsSettingTab extends PluginSettingTab {
 				desc: 'Select or add a GitHub token for discussion reads. This token is separate from Pro sign-in.',
 				control: { type: 'secret', key: 'discussionTokenSecret', defaultValue: DEFAULT_SETTINGS.discussionTokenSecret },
 			},
-			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'discussion-brief-cards', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			{
 				name: 'Use the cached card',
 				desc: 'When the network fails, show the last card for the discussion with its load time.',
