@@ -17,7 +17,7 @@ export const SPONSORS: SponsorsConfig = {
 
 export const PRO_UI = {
 	proSummary: 'Pro adds the discussion-list block, which shows several discussions as one compact list with an answer state filter.',
-	priceText: 'Sponsor $5 a month, or $15 once. A total payment of $15 meets the payment requirement. GitHub sign-in and periodic checks are still needed.',
+	priceText: 'Sponsor $29 once or $9 a month. A total payment of $29 meets the payment requirement. GitHub sign-in and periodic checks are still needed.',
 	signedOutText: 'Not signed in for Pro. Discussion reads use the separate read token above. The sponsorship check sends nothing until you select Sign in with GitHub.',
 };
 
