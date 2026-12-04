@@ -53,7 +53,24 @@ export class DiscussionBriefCardsSettingTab extends PluginSettingTab {
 				desc: 'Select or add a GitHub token for discussion reads. This token is separate from Pro sign-in.',
 				control: { type: 'secret', key: 'discussionTokenSecret', defaultValue: DEFAULT_SETTINGS.discussionTokenSecret },
 			},
-			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'discussion-brief-cards', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'discussion-brief-cards',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Render several GitHub Discussions in one compact discussion-list block',
+							'Filter discussion list rows by Answered or Not answered status while keeping request errors visible',
+							'Refresh the full discussion list in place while preserving your active answer filter',
+						],
+					});
+				},
+			},
+			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 			{
 				name: 'Use the cached card',
 				desc: 'When the network fails, show the last card for the discussion with its load time.',
