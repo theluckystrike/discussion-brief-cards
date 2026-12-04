@@ -3,7 +3,9 @@
 import { BODY_MAX, type CardData } from './card';
 
 function when(ms: number): string {
-	return new Date(ms).toLocaleString();
+	if (!Number.isFinite(ms)) return 'unknown time';
+	const d = new Date(ms);
+	return Number.isNaN(d.getTime()) ? 'unknown time' : d.toLocaleString();
 }
 
 /** Draws the card. No innerHTML: every text node comes from textContent. */

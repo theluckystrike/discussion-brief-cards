@@ -80,20 +80,22 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 
 /** Maps one discussion JSON node to the card fields. Text goes through textContent at render time. */
 export function cardFromJson(ref: DiscussionRef, json: CardJson, fetchedAt: number): CardData {
+	const j: CardJson = json && typeof json === 'object' ? json : {};
+	const rawComments = num(j.comments?.totalCount) ?? 0;
 	return {
 		owner: ref.owner,
 		repo: ref.repo,
 		number: ref.number,
-		title: str(json.title) ?? `(no title)`,
-		author: str(json.author?.login) ?? `(unknown author)`,
-		category: str(json.category?.name) ?? `(no category)`,
-		body: cutText(str(json.bodyText), BODY_MAX),
-		answered: typeof json.isAnswered === 'boolean' ? json.isAnswered : json.answer != null,
-		answer: json.answer == null ? null : cutText(str(json.answer.bodyText), ANSWER_MAX),
-		comments: num(json.comments?.totalCount) ?? 0,
+		title: str(j.title) ?? `(no title)`,
+		author: str(j.author?.login) ?? `(unknown author)`,
+		category: str(j.category?.name) ?? `(no category)`,
+		body: cutText(str(j.bodyText), BODY_MAX),
+		answered: typeof j.isAnswered === 'boolean' ? j.isAnswered : j.answer != null,
+		answer: j.answer == null ? null : cutText(str(j.answer.bodyText), ANSWER_MAX),
+		comments: Math.max(0, Math.floor(rawComments)),
 		url: discussionUrl(ref),
-		updatedAt: str(json.updatedAt),
-		fetchedAt,
+		updatedAt: str(j.updatedAt),
+		fetchedAt: Number.isFinite(fetchedAt) ? fetchedAt : 0,
 		cached: false,
 	};
 }
@@ -146,15 +148,16 @@ export async function fetchCard(env: FetchEnv, input: string, token: string | nu
 	const ref = parseRef(input);
 	if (!ref) return { ok: false, error: { kind: 'bad-url', message: 'This block needs one https://github.com/<owner>/<repo>/discussions/<number> URL.' } };
 	const key = cacheKey(ref);
-	if (!token?.trim()) {
+	const trimmedToken = typeof token === 'string' ? token.trim() : '';
+	if (!trimmedToken) {
 		const hit = env.read(key);
 		if (hit) return { ok: true, card: { ...hit, cached: true } };
 		return { ok: false, error: { kind: 'token-needed', message: 'Add a discussion read token in the settings of Discussion Brief Cards, then select Refresh.' } };
 	}
 	let live: CardResult;
 	try {
-		const { status, json } = await env.post(GRAPHQL_URL, graphqlBody(ref), token);
-		live = resultFromResponse(status, json, ref, env.now(), token != null && token.length > 0);
+		const { status, json } = await env.post(GRAPHQL_URL, graphqlBody(ref), trimmedToken);
+		live = resultFromResponse(status, json, ref, env.now(), trimmedToken.length > 0);
 	} catch {
 		const hit = env.read(key);
 		if (hit) return { ok: true, card: { ...hit, cached: true } };

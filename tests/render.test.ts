@@ -37,4 +37,12 @@ describe('card rendering', () => {
 		expect(el.querySelector('.dbc-list-title')?.textContent).toBe('Answered');
 		expect(el.querySelector('.dbc-list-error')?.textContent).toBe('Bad URL');
 	});
+	it('renders a safe fallback label when cached fetchedAt is NaN', () => {
+		const el = document.createElement('div');
+		const card = { ...cardFromJson(ref, { title: 'Cached item' }, 1), cached: true, fetchedAt: NaN };
+		renderCard(el, card, () => undefined);
+		const foot = el.querySelector('.dbc-foot-text')?.textContent ?? '';
+		expect(foot).toContain('Cached unknown time');
+		expect(foot).not.toContain('Invalid Date');
+	});
 });

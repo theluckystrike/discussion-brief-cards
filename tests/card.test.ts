@@ -95,6 +95,15 @@ describe('cardFromJson', () => {
 		const card = cardFromJson(REF, rawDiscussion({ bodyText: '<script>alert(1)</script><img src=x>' }), 1);
 		expect(card.body).toBe('<script>alert(1)</script><img src=x>');
 	});
+
+	it('handles null json, negative comment counts and NaN fetchedAt', () => {
+		const card = cardFromJson(REF, null as unknown as CardJson, NaN);
+		expect(card.title).toBe('(no title)');
+		expect(card.comments).toBe(0);
+		expect(card.fetchedAt).toBe(0);
+		const neg = cardFromJson(REF, rawDiscussion({ comments: { totalCount: -7 } }), 10);
+		expect(neg.comments).toBe(0);
+	});
 });
 
 describe('resultFromResponse', () => {
@@ -203,6 +212,17 @@ describe('fetchCard', () => {
 		const r = await fetchCard(env, 'https://github.com/acme/tools/discussions/42', 'ghp_supersecret');
 		expect(r.ok).toBe(false);
 		expect(JSON.stringify(r)).not.toContain('ghp_supersecret');
+	});
+
+	it('trims surrounding whitespace from the token before sending it', async () => {
+		let seenToken: string | null = null;
+		const env = fakeEnv(async (_u, _b, token) => {
+			seenToken = token;
+			return { status: 200, json: { data: { repository: { discussion: rawDiscussion() } } } };
+		});
+		const r = await fetchCard(env, 'https://github.com/acme/tools/discussions/42', '  test-token\r\n');
+		expect(r.ok).toBe(true);
+		expect(seenToken).toBe('test-token');
 	});
 });
 

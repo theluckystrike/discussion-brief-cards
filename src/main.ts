@@ -42,13 +42,29 @@ export default class DiscussionBriefCardsPlugin extends Plugin {
 	}
 
 	onunload(): void {
+		this.pending.clear();
+		this.pro = null;
 		resetPro();
 	}
 
 	async loadSettings(): Promise<void> {
-		const data = (await this.loadData()) as (Partial<DiscussionBriefCardsSettings> & { cache?: CacheShape }) | null;
+		const raw = (await this.loadData()) as unknown;
+		const data = raw && typeof raw === 'object' && !Array.isArray(raw)
+			? (raw as Partial<DiscussionBriefCardsSettings> & { cache?: unknown })
+			: null;
 		this.settings = normalizeSettings(data);
-		this.cache = data?.cache && typeof data.cache === 'object' && !Array.isArray(data.cache) ? data.cache : {};
+		const sanitized: CacheShape = {};
+		if (data?.cache && typeof data.cache === 'object' && !Array.isArray(data.cache)) {
+			for (const [key, entry] of Object.entries(data.cache as Record<string, unknown>)) {
+				if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+					const card = (entry as { card?: unknown }).card;
+					if (card && typeof card === 'object' && !Array.isArray(card) && typeof (card as CardData).title === 'string') {
+						sanitized[key] = { card: card as CardData };
+					}
+				}
+			}
+		}
+		this.cache = sanitized;
 	}
 
 	async saveSettings(): Promise<void> {
@@ -57,11 +73,13 @@ export default class DiscussionBriefCardsPlugin extends Plugin {
 	}
 
 	token(): string {
-		return this.app.secretStorage.getSecret(this.settings.discussionTokenSecret)?.trim() ?? '';
+		const raw = this.app?.secretStorage?.getSecret?.(this.settings.discussionTokenSecret);
+		return typeof raw === 'string' ? raw.trim() : '';
 	}
 
 	setToken(value: string): void {
-		this.app.secretStorage.setSecret(this.settings.discussionTokenSecret, value.trim());
+		const clean = typeof value === 'string' ? value.trim() : '';
+		this.app?.secretStorage?.setSecret?.(this.settings.discussionTokenSecret, clean);
 	}
 
 	private env(): FetchEnv {
@@ -109,14 +127,16 @@ export default class DiscussionBriefCardsPlugin extends Plugin {
 	}
 
 	async renderBlock(source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext): Promise<void> {
-		const input = source.trim();
+		const input = (typeof source === 'string' ? source : '').replace(/^\uFEFF/, '').trim();
 		const child = new MarkdownRenderChild(el);
 		let active = true;
-		child.register(() => { active = false; });
+		let revision = 0;
+		child.register(() => { active = false; revision++; });
 		ctx.addChild(child);
 		const draw = async (force: boolean): Promise<void> => {
+			const current = ++revision;
 			const result = await this.oneCard(input, force);
-			if (!active) return;
+			if (!active || current !== revision) return;
 			const refresh = () => void draw(true);
 			if (result.ok) renderCard(el, result.card, refresh);
 			else renderError(el, result.message, refresh);
@@ -130,7 +150,11 @@ export default class DiscussionBriefCardsPlugin extends Plugin {
 		let revision = 0;
 		let filter: ListFilter = 'all';
 		let items: ListItem[] = [];
-		const inputs = source.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+		const inputs = (typeof source === 'string' ? source : '')
+			.replace(/^\uFEFF/, '')
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.filter((line) => line && !line.startsWith('#'));
 		const draw = (): void => {
 			if (!active) return;
 			if (!isPro()) {

@@ -27,6 +27,22 @@ describe('DiscussionBriefCardsPlugin', () => {
 		expect(normalizeSettings({ refetchMinutes: NaN })).toEqual(DEFAULT_SETTINGS);
 		expect(normalizeSettings(null)).toEqual(DEFAULT_SETTINGS);
 	});
+
+	it('drops malformed cache entries on load and cleans up on unload', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const plugin = new DiscussionBriefCardsPlugin(app as never, manifest as never);
+		await plugin.saveData({
+			cache: {
+				'acme/tools/1': null,
+				'acme/tools/2': { card: null },
+				'acme/tools/3': { card: { title: 'Valid card' } },
+			},
+		});
+		await plugin.loadSettings();
+		expect(Object.keys(plugin.cache)).toEqual(['acme/tools/3']);
+		plugin.onunload();
+		expect(plugin.pro).toBeNull();
+	});
 });
 
 describe('read token isolation', () => {

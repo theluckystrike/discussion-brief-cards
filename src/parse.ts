@@ -16,7 +16,9 @@ const DISCUSSION_URL = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]
  * other hosts, an issue or pull URL, or text that is not a URL.
  */
 export function parseDiscussionUrl(input: string): DiscussionRef | null {
-	const m = DISCUSSION_URL.exec(input.trim());
+	if (typeof input !== 'string') return null;
+	const cleaned = input.replace(/^\uFEFF/, '').trim();
+	const m = DISCUSSION_URL.exec(cleaned);
 	if (!m || !m[1] || !m[2] || !m[3] || Number(m[3]) > 2147483647) return null;
 	return { owner: m[1], repo: m[2], number: Number(m[3]) };
 }
@@ -29,11 +31,13 @@ export function cacheKey(ref: DiscussionRef): string {
 /** Cuts text at max characters with an ellipsis. Returns null for empty text. */
 export function cutText(text: string | null | undefined, max: number): string | null {
 	if (typeof text !== 'string') return null;
-	const t = text.trim();
+	if (!Number.isFinite(max) || max <= 0) return null;
+	const limit = Math.floor(max);
+	const t = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
 	if (!t) return null;
-	if (t.length <= max) return t;
+	if (t.length <= limit) return t;
 	// Drop a high surrogate at the cut, so an emoji is not split into a broken glyph.
-	const end = /[\uD800-\uDBFF]/.test(t.charAt(max - 1)) ? max - 1 : max;
+	const end = /[\uD800-\uDBFF]/.test(t.charAt(limit - 1)) ? limit - 1 : limit;
 	return `${t.slice(0, end)}...`;
 }
 
